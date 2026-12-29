@@ -62,6 +62,17 @@ class TraceFeed(project: Project) : Disposable {
         publish(model.rebuild())
     }
 
+    fun showApp(app: String, show: Boolean) {
+        model.showApp(app, show)
+        publish(model.rebuild())
+    }
+
+    /** With [action] null: the lines without an action. */
+    fun showAction(action: String?, show: Boolean) {
+        model.showAction(action, show)
+        publish(model.rebuild())
+    }
+
     fun clear() = publish(model.clear())
 
     /** Deletes the lines of the run with that process id; see [TraceModel.removeRun]. */

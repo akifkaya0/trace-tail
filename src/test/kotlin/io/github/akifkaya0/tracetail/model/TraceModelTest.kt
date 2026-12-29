@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 
-/** The received lines grouped by request, and the level filter applied to them. */
+/** The received lines grouped by request, and the filters applied to them. */
 class TraceModelTest {
 
     private val model = TraceModel()
@@ -118,6 +118,51 @@ class TraceModelTest {
         model.setLevel(null, Level.INFO)
         assertTrue(model.isLevel(null, Level.INFO))
         assertTrue(model.isLevel("stock", Level.INFO))
+    }
+
+    @Test
+    fun hidesTheLinesOfAnApp() {
+        model.add(lines("order"))
+        model.showApp("stock", false)
+        val hidden = model.rebuild()
+        assertEquals(setOf("shop"), hidden.admitted.mapTo(HashSet()) { it.app })
+        assertEquals(setOf("shop"), model.traces.getValue("order").apps)
+        assertFalse(model.showsApp("stock"))
+        model.showApp("stock", true)
+        model.rebuild()
+        assertEquals(setOf("shop", "stock"), model.traces.getValue("order").apps)
+    }
+
+    @Test
+    fun keepsTheMainStepOfAHiddenApp() {
+        model.showApp("shop", false)
+        val change = model.add(lines("order"))
+        // the Flat tab shows only stock's lines; the request keeps shop's main step, with stock's steps under it
+        assertEquals(setOf("stock"), change.admitted.mapTo(HashSet()) { it.app })
+        val trace = model.traces.getValue("order")
+        assertEquals(setOf("a1", "b1", "b2"), trace.steps.keys)
+        assertEquals("a1", trace.steps.getValue("b1").parent)
+        assertEquals("a1", trace.steps.getValue("b2").parent)
+    }
+
+    @Test
+    fun hangsTheLinesOfAHiddenActionUnderTheStepAbove() {
+        model.add(lines("levels"))
+        assertEquals(listOf("HTTP_IN", "METHOD"), model.actions.toList())
+        model.showAction("METHOD", false)
+        model.rebuild()
+        val step = model.traces.getValue("levels").steps.values.single()
+        assertEquals("s1", step.id)
+        assertEquals(listOf("Checked the stock", "No price, using the list price"), step.notes.map { it.message })
+    }
+
+    @Test
+    fun hidesTheLinesWithoutAnAction() {
+        model.showAction(null, false)
+        val change = model.add(lines("levels"))
+        assertEquals(listOf("Started", "Started", "Started", "Finished", "Finished", "Finished"), change.admitted.map { it.message })
+        assertTrue(model.showsAction("METHOD"))
+        assertFalse(model.showsAction(null))
     }
 
     @Test

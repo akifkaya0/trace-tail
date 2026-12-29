@@ -9,6 +9,8 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DefaultActionGroup
+import com.intellij.openapi.actionSystem.KeepPopupOnPerform
+import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.actionSystem.ToggleAction
 import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.actions.ScrollToTheEndToolbarAction
@@ -52,7 +54,7 @@ class TraceTailPanel(private val project: Project, private val toolWindow: ToolW
         val view = TraceView(project, feed, { true }, ::showInFlat)
         Disposer.register(this, view)
         val model = feed.model
-        val shared = listOf(PauseAction(), ClearAction(), LevelGroup(), SoftWrapAction(feed))
+        val shared = listOf(PauseAction(), ClearAction(), LevelGroup(), AppGroup(), EventGroup(), SoftWrapAction(feed))
         addTab("Tree", view.component, shared + view.treeActions) {
             Palette.plural(model.traces.size, "trace") + " · " + Palette.plural(model.traceLines, "line")
         }
@@ -162,5 +164,46 @@ class TraceTailPanel(private val project: Project, private val toolWindow: ToolW
         override fun setSelected(e: AnActionEvent, state: Boolean) {
             if (state) feed.setLevel(app, level)
         }
+    }
+
+    /** One item for each app; an app's lines show while its item is checked. */
+    private inner class AppGroup : ActionGroup("App", "Hide the lines of an app", AllIcons.Nodes.Services), DumbAware {
+        init {
+            templatePresentation.isPopupGroup = true
+        }
+
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+        override fun getChildren(e: AnActionEvent?): Array<AnAction> = feed.model.apps.map { AppAction(it) }.toTypedArray()
+    }
+
+    /** One item for each action (`event.action`) and one for the lines without an action; their lines show while the item is checked. */
+    private inner class EventGroup : ActionGroup("Action", "Hide the lines of an action", AllIcons.Nodes.Tag), DumbAware {
+        init {
+            templatePresentation.isPopupGroup = true
+        }
+
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+        override fun getChildren(e: AnActionEvent?): Array<AnAction> =
+            (feed.model.actions.map { EventAction(it) } + Separator.getInstance() + EventAction(null)).toTypedArray()
+    }
+
+    /** Keeps the popup open, so that several items can be changed at once; shows its text as it is, where `_` would mark a mnemonic. */
+    private abstract class CheckAction(text: String) : ToggleAction(), DumbAware {
+        init {
+            templatePresentation.setText(text, false)
+            templatePresentation.keepPopupOnPerform = KeepPopupOnPerform.Always
+        }
+
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
+    private inner class AppAction(private val app: String) : CheckAction(app) {
+        override fun isSelected(e: AnActionEvent) = feed.model.showsApp(app)
+        override fun setSelected(e: AnActionEvent, state: Boolean) = feed.showApp(app, state)
+    }
+
+    private inner class EventAction(private val action: String?) : CheckAction(action ?: "Lines without an action") {
+        override fun isSelected(e: AnActionEvent) = feed.model.showsAction(action)
+        override fun setSelected(e: AnActionEvent, state: Boolean) = feed.showAction(action, state)
     }
 }

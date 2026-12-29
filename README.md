@@ -123,9 +123,15 @@ requests. A run window without tabs, such as a plain Run console, gets no tab.
 
 - pause the view; new lines are not lost but wait in the IDE until resumed
 - clear the view: delete every line, of every run
-- hide lines below a level for one app or all (for example, only `WARN` and above). A request's main
-  step, the one no other step started, keeps its `START` and `END` lines, so a request that still
-  shows keeps its first row.
+- hide lines below a level for one app or all (for example, only `WARN` and above)
+- **App**: hide the lines of an app by unchecking it
+- **Action**: hide the lines of an action (`event.action`), such as `METHOD`, or the lines without
+  one by unchecking **Lines without an action**. The lines inside a hidden step move up under the
+  step that started it.
+
+  These three filters hide the lines in every tab. A request's main step, the one no other step
+  started, keeps its `START` and `END` lines, so a request that still shows keeps its first row; a
+  request with no line left to show leaves the list.
 - **Scroll to the End**: show the newest lines. A view scrolled to its end keeps following new
   lines; scrolling up stops it, so the lines being read stay in place.
 - expand every step in Steps, or collapse them to each request's first steps
@@ -198,7 +204,7 @@ Every other field is shown as `key=value`.
 Each run, one process started from the IDE, keeps as much text as its Run console would: the limit
 set under **Settings | Editor | General | Console**, 1,024 KB unless it was changed. The default is
 enough. The text counted is what the line takes in the Flat tab, its stack trace included. The lines
-that the level filter hides count too: they are kept, so that a changed filter shows them again.
+that the filters hide count too: they are kept, so that a changed filter shows them again.
 When the console keeps everything, a run keeps 20,000 KB. The setting is read on every update, so a
 change applies without a restart.
 
@@ -257,7 +263,7 @@ into the IDE.
 
 The plugin's tests are the root project's `test` task. The requests in `src/test/resources/requests`
 are written as the agent sends their lines. The tests read them into the view's model and check the
-steps, the level filter, the limits and the Sequence tab's Mermaid text. Another test sends lines to the
+steps, the filters, the limits and the Sequence tab's Mermaid text. Another test sends lines to the
 plugin's port over sockets.
 
 The agent's tests are the `agent` subproject's `test` task. Each test starts a small application in

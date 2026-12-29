@@ -135,8 +135,15 @@ konsolu gibi sekmesi olmayan bir run penceresine sekme eklenmez.
 - görünümü duraklatır; yeni satırlar kaybolmaz, devam ettirilene kadar IDE'de bekler
 - görünümü temizler: bütün çalıştırmaların bütün satırlarını siler
 - bir uygulama ya da tümü için belirli bir seviyenin altındaki satırları gizler (örneğin yalnızca
-  `WARN` ve üstü). Bir isteğin ana adımı, yani başka hiçbir adımın başlatmadığı adım, `START` ve
-  `END` satırlarını korur; böylece görünmeye devam eden bir istek ilk satırını da korur.
+  `WARN` ve üstü)
+- **App**: işareti kaldırılan uygulamanın satırlarını gizler
+- **Action**: işareti kaldırılan action'ın (`event.action`), örneğin `METHOD`'un, satırlarını ya da
+  **Lines without an action** ile action'ı olmayan satırları gizler. Gizlenen bir adımın içindeki
+  satırlar, onu başlatan adımın altına geçer.
+
+  Bu üç filtre satırları her sekmede gizler. Bir isteğin ana adımı, yani başka hiçbir adımın
+  başlatmadığı adım, `START` ve `END` satırlarını korur; böylece görünmeye devam eden bir istek ilk
+  satırını da korur. Gösterecek satırı kalmayan istek listeden çıkar.
 - **Scroll to the End**: en yeni satırları gösterir. Sonuna kaydırılmış bir görünüm yeni satırları
   izlemeye devam eder; yukarı kaydırmak bunu durdurur, böylece okunan satırlar yerinde kalır.
 - Steps'teki tüm adımları açar ya da her isteğin ilk adımlarına kadar katlar
@@ -208,7 +215,7 @@ gösterir. Diğer tüm alanlar `anahtar=değer` olarak gösterilir.
 Her çalıştırma, yani IDE'den başlatılan her süreç, Run konsolunun tutacağı kadar metin tutar:
 **Settings | Editor | General | Console** altındaki sınır; değiştirilmediyse 1.024 KB. Varsayılan
 ayar yeterlidir. Sayılan metin, satırın Flat sekmesinde kapladığı metindir; stack trace'i de
-dahildir. Seviye filtresinin gizlediği satırlar da sayılır: filtre değişince yeniden görünsünler diye
+dahildir. Filtrelerin gizlediği satırlar da sayılır: filtre değişince yeniden görünsünler diye
 tutulurlar. Konsol her şeyi tutacak şekilde ayarlıysa bir çalıştırma 20.000 KB tutar. Ayar her
 güncellemede yeniden okunur; değişiklik için yeniden başlatmak gerekmez.
 
@@ -269,7 +276,7 @@ yüklenmez.
 
 Eklentinin testleri, kök projenin `test` görevidir. `src/test/resources/requests` altındaki
 istekler, agent'ın satırlarını gönderdiği biçimde yazılmıştır. Testler bunları görünümün modeline
-okur; adımları, seviye filtresini, sınırları ve Sequence sekmesinin Mermaid metnini kontrol eder. Bir başka test
+okur; adımları, filtreleri, sınırları ve Sequence sekmesinin Mermaid metnini kontrol eder. Bir başka test
 de eklentinin portuna soketlerle satır gönderir.
 
 Agent'ın testleri, `agent` alt projesinin `test` görevidir. Her test, küçük bir uygulamayı

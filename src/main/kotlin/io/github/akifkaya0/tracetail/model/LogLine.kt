@@ -63,7 +63,7 @@ class LogLine(
     var size = 0
         internal set
 
-    /** The same line hung under another step, because the step it names is hidden by the level filter. */
+    /** The same line hung under another step, because the step it names is hidden by a filter. */
     fun placed(span: String?, parent: String?) = LogLine(
         seq, time, level, app, pid, trace, span, parent, event, phase, user, message, fields, logger, stackTrace, json,
     )
