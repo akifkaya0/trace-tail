@@ -59,6 +59,31 @@ internal class LineRow(
     val summary: List<Part>,
 )
 
+private val HIDDEN_FIELDS = setOf("startTime")
+
+/** The text of a line's row. */
+internal fun lineParts(r: LineRow, expanded: Boolean): List<Part> {
+    val l = r.line
+    // open, a request without a single main step has its first line right below
+    if (r.group && r.step == null && expanded) return listOf("trace " + r.trace.id.take(8) to Palette.BOLD)
+    val parts = ArrayList<Part>()
+    parts += l.title to if (l.event != null) Palette.BOLD else Palette.PLAIN
+    // a closed row stands for the whole step, and its summary tells how the step went
+    l.phase?.let { if (expanded || it.name != "START") parts += " $it" to if (it.name == "START") Palette.START else Palette.END }
+    for ((key, value) in l.fields) {
+        if (key in HIDDEN_FIELDS) continue
+        parts += " $key=" to Palette.GRAY
+        parts += value to Palette.value(key, value)
+    }
+    if (r.group) {
+        parts += " user=" to Palette.GRAY
+        parts += (l.user ?: "-") to Palette.PLAIN
+        parts += " trace=" to Palette.GRAY
+        parts += r.trace.id.take(8) to Palette.PLAIN
+    }
+    return parts
+}
+
 /** Stands in for the END line of the step [span] that has not come, or never will. */
 internal class PendingRow(val span: String?, val text: String, val lost: Boolean)
 
@@ -516,27 +541,6 @@ internal class TraceTree(
         }
     }
 
-    private fun lineParts(r: LineRow, expanded: Boolean): List<Part> {
-        val l = r.line
-        if (r.group && r.step == null) return listOf("trace " + r.trace.id.take(8) to Palette.BOLD)
-        val parts = ArrayList<Part>()
-        parts += l.title to if (l.event != null) Palette.BOLD else Palette.PLAIN
-        // a closed row stands for the whole step, and its summary tells how the step went
-        l.phase?.let { if (expanded || it.name != "START") parts += " $it" to if (it.name == "START") Palette.START else Palette.END }
-        for ((key, value) in l.fields) {
-            if (key in HIDDEN_FIELDS) continue
-            parts += " $key=" to Palette.GRAY
-            parts += value to Palette.value(key, value)
-        }
-        if (r.group) {
-            parts += " user=" to Palette.GRAY
-            parts += (l.user ?: "-") to Palette.PLAIN
-            parts += " trace=" to Palette.GRAY
-            parts += r.trace.id.take(8) to Palette.PLAIN
-        }
-        return parts
-    }
-
     private fun lineOf(value: Any?): LogLine? = ((value as? Node)?.row as? LineRow)?.line
 
     /* ---------- selection and scrolling ---------- */
@@ -603,6 +607,5 @@ internal class TraceTree(
         const val LEVEL = 1
         const val APP = 2
         const val MESSAGE = 3
-        val HIDDEN_FIELDS = setOf("startTime")
     }
 }

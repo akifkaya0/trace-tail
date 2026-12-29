@@ -58,6 +58,8 @@
                 <code>METHOD</code> step's <code>error.type</code></li>
             <li>A request whose lines were written outside any <code>START</code> and <code>END</code> no longer
                 counts as unfinished</li>
+            <li>A request without a single main step, such as two deliveries of one message, shows its first
+                line in the list instead of only its trace id</li>
             <li>A <code>PARTIAL</code> outcome is amber instead of red, and a check's <code>SUCCESS</code> result
                 is green</li>
         </ul>
