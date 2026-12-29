@@ -156,8 +156,10 @@ class Trace(val id: String) {
         fun visit(s: Step, parentClosed: Boolean) {
             // A synchronous child cannot outlive its parent. MQ consumers run on their own.
             val sync = s.event != "MQ_IN"
-            s.unfinished = s.end == null && ((sync && parentClosed) || now - s.start > UNFINISHED_AFTER_MS)
-            if (s.unfinished) unfinished++ else if (s.end == null) running++
+            // a span with neither START nor END only holds the lines written in it: no END is due
+            val open = s.startLine != null && s.end == null
+            s.unfinished = open && ((sync && parentClosed) || now - s.start > UNFINISHED_AFTER_MS)
+            if (s.unfinished) unfinished++ else if (open) running++
             kids[s.id]?.forEach { visit(it, s.end != null || s.unfinished) }
         }
         roots.forEach { visit(it, false) }

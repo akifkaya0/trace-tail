@@ -36,9 +36,11 @@ class LogLineTest {
 
     @Test
     fun readsMicrometersIdNames() {
-        val line = line("""{"message":"m","traceId":"t-1","spanId":"s-1"}""")
+        val line = line("""{"message":"m","traceId":"t-1","spanId":"s-2","parentId":"s-1"}""")
         assertEquals("t-1", line.trace)
-        assertEquals("s-1", line.span)
+        assertEquals("s-2", line.span)
+        assertEquals("s-1", line.parent)
+        assertEquals(emptyMap<String, String>(), line.fields)
     }
 
     @Test

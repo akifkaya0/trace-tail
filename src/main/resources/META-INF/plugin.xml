@@ -45,6 +45,22 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <p><b>1.6.0</b></p>
+        <ul>
+            <li><b>App</b> and <b>Action</b> in the toolbar hide the lines of an app or of an action
+                (<code>event.action</code>), such as <code>METHOD</code></li>
+            <li>A step's parent is also read from <code>parentId</code>, so the steps of an app that writes that
+                name nest under the step that started them</li>
+            <li>The Sequence diagram draws an <code>HZ_IN</code> map event from Hazelcast to the app, labelled
+                with the map and the event</li>
+            <li>The Sequence diagram shows the outcome of a failed <code>MQ_OUT</code>, <code>MQ_IN</code> or
+                <code>JOB</code> step instead of <i>queued</i>, <i>ack</i> or <i>done</i>, and a failed
+                <code>METHOD</code> step's <code>error.type</code></li>
+            <li>A request whose lines were written outside any <code>START</code> and <code>END</code> no longer
+                counts as unfinished</li>
+            <li>A <code>PARTIAL</code> outcome is amber instead of red, and a check's <code>SUCCESS</code> result
+                is green</li>
+        </ul>
         <p><b>1.5.4</b></p>
         <ul>
             <li><b>Open in Window</b> in the Sequence tab's toolbar opens the diagram in a window of its own,

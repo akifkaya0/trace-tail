@@ -16,7 +16,10 @@ internal class Sequence(val trace: Trace, isApp: (String) -> Boolean) {
     class Part(val key: String, val group: String, val ext: Boolean, val app: String?, val label: String)
 
     sealed class Row(val line: LogLine, val step: Step)
-    class Call(line: LogLine, step: Step, val from: String, val to: String) : Row(line, step)
+    class Call(line: LogLine, step: Step, val from: String, val to: String) : Row(line, step) {
+        /** Nobody waits for it: a message or a map's event starts the step on its own. */
+        val async get() = step.event == "MQ_IN" || step.event == "HZ_IN"
+    }
     class Return(line: LogLine, step: Step, val from: String, val to: String) : Row(line, step)
     class Note(line: LogLine, step: Step, val on: String) : Row(line, step)
 
@@ -58,6 +61,8 @@ internal class Sequence(val trace: Trace, isApp: (String) -> Boolean) {
             "HTTP_IN", "WS_IN" -> USER
             "JOB" -> SCHEDULER
             "MQ_IN" -> QUEUE
+            // shortcut: the line does not say whether its Hazelcast is embedded, so it is drawn as the one outside
+            "HZ_IN" -> HAZELCAST
             else -> "app:" + s.app
         }
 
@@ -161,7 +166,7 @@ internal class Sequence(val trace: Trace, isApp: (String) -> Boolean) {
             // a STOMP frame: its command, and its destination when it has one
             "WS_IN", "WS_OUT" -> listOfNotNull(f["command"], f["destination"]).joinToString(" ").ifEmpty { "frame" }
             "MQ_OUT", "MQ_IN" -> f["queue"] ?: "queue"
-            "HZ_OUT", "HZ_EMBEDDED" -> listOfNotNull(f["map"], f["op"]).joinToString(" ").ifEmpty { "call" }
+            "HZ_OUT", "HZ_EMBEDDED", "HZ_IN" -> listOfNotNull(f["map"], f["op"]).joinToString(" ").ifEmpty { "call" }
             "JOB" -> f["job"] ?: "job"
             "LIFECYCLE" -> f["op"] ?: "lifecycle"
             "METHOD" -> f["method"].orEmpty().substringAfter('.') + "()"
@@ -176,10 +181,11 @@ internal class Sequence(val trace: Trace, isApp: (String) -> Boolean) {
         val failed = outcome?.takeIf { it != "SUCCESS" }
         val dur = r.line.durationMs?.let { " · " + Palette.duration(it) }.orEmpty()
         return when (r.step.event) {
-            "METHOD" -> f["exception"]?.let { "✕ $it$dur" to (outcome ?: "FAILURE") } ?: ("returned$dur" to null)
-            "MQ_OUT" -> "queued$dur" to null
-            "MQ_IN" -> "ack$dur" to failed
-            "JOB" -> "done$dur" to failed
+            "METHOD" -> (f["exception"] ?: f["error.type"]?.substringAfterLast('.'))
+                ?.let { "✕ $it$dur" to (outcome ?: "FAILURE") } ?: ("returned$dur" to null)
+            "MQ_OUT" -> (failed ?: "queued") + dur to failed
+            "MQ_IN" -> (failed ?: "ack") + dur to failed
+            "JOB" -> (failed ?: "done") + dur to failed
             else -> (listOfNotNull(f["status"], outcome).joinToString(" ").ifEmpty { "response" } + dur) to outcome
         }
     }
@@ -215,7 +221,7 @@ internal class Sequence(val trace: Trace, isApp: (String) -> Boolean) {
             when (r) {
                 is Note -> out += "    Note right of ${id[r.on]}: " + clean(noteText(r))
                 is Call -> {
-                    out += "    ${id[r.from]}" + (if (r.step.event == "MQ_IN") "-)" else "->>") + "${id[r.to]}: " + clean(callLabel(r))
+                    out += "    ${id[r.from]}" + (if (r.async) "-)" else "->>") + "${id[r.to]}: " + clean(callLabel(r))
                     if (r.step in activationOf) {
                         out += "    activate ${id[r.to]}"
                         active.merge(r.to, 1, Int::plus)

@@ -84,7 +84,7 @@ internal object Palette {
 
     fun outcome(outcome: String?) = when (outcome) {
         "SUCCESS" -> SUCCESS
-        "REJECTED" -> REJECTED
+        "REJECTED", "PARTIAL" -> REJECTED
         "UNAUTHORIZED" -> UNAUTHORIZED
         else -> ERROR_TEXT
     }
@@ -92,7 +92,7 @@ internal object Palette {
     /** How a field's value is shown; outcomes and check results stand out. */
     fun value(key: String, value: String) = when {
         key == "outcome" -> outcome(value)
-        key == "result" && value == "PASSED" -> outcome("SUCCESS")
+        key == "result" && (value == "PASSED" || value == "SUCCESS") -> outcome("SUCCESS")
         key == "result" && value == "REJECTED" -> outcome("REJECTED")
         else -> PLAIN
     }

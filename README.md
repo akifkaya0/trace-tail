@@ -38,7 +38,7 @@ you can see at a glance which steps it took, which step started which, and where
 To install a build of this repository instead, run the `buildPlugin` Gradle task (Gradle tool
 window → **trace-tail → Tasks → intellij platform → buildPlugin**), then in **Settings → Plugins**
 click the gear icon, choose **Install Plugin from Disk…** and select
-`build/distributions/trace-tail-1.5.4.zip`.
+`build/distributions/trace-tail-1.6.0.zip`.
 
 See [What the application needs](#what-the-application-needs) for the logging setups the agent
 supports.
@@ -84,7 +84,7 @@ The **Sequence** diagram beside the Tree draws the selected request as a flow of
 It has a lifeline for each app, for each class whose methods log `METHOD` steps or that a `LIFECYCLE` step
 starts or stops (kept next to its app), and for the parties that write no lines: the user (who sends `HTTP_IN` and `WS_IN` and gets
 `WS_OUT`), the scheduler, a queue, the LDAP system of `LDAP_OUT`, the mail system of `MAIL_OUT`, the
-database of `DB_OUT`, the Hazelcast server of `HZ_OUT` and the outside systems an `HTTP_OUT` calls. An `HZ_EMBEDDED` call goes to
+database of `DB_OUT`, the Hazelcast server of `HZ_OUT`, which also sends the map events of `HZ_IN`, and the outside systems an `HTTP_OUT` calls. An `HZ_EMBEDDED` call goes to
 a Hazelcast inside the app, so its lifeline is drawn inside the app's box. Each call, return and note is a row in the order the lines were
 written; hovering over a row shows its line as a tooltip. **Copy as Mermaid** copies the diagram as
 text, ready to paste into a document or a pull request description. **Open in Window** opens the diagram in a
@@ -189,7 +189,7 @@ not sent.
 | `@timestamp`, `log.level`, `message`, `service.name` | Every line |
 | `process.pid` | Tells the runs apart; see [How many lines it keeps](#how-many-lines-it-keeps) |
 | `trace.id`, `span.id` | Groups the lines by request; a line without `trace.id` shows only in the Flat and Raw tabs |
-| `parent.id` | Nests a step under the step that started it |
+| `parent.id` or `parentId` | Nests a step under the step that started it |
 | `event.action` | The event's name, such as `HTTP_IN`; a line without it shows its message instead |
 | `phase` | Marks a step's start (`START`) or end (`END`) |
 | `user.id` | The user who made the request |

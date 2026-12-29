@@ -85,6 +85,22 @@ class TraceTest {
     }
 
     @Test
+    fun awaitsNoEndForASpanThatLogsNoStart() {
+        // a flow that is no step itself: only the lines written in it, and the steps under it, carry its id
+        val trace = Trace("hit")
+        trace.add(line("""{"@timestamp":"2026-10-07T10:00:00.000Z","message":"","traceId":"hit","spanId":"h1","event.action":"PRICE_HIT"}"""))
+        trace.add(line("""{"@timestamp":"2026-10-07T10:00:00.001Z","message":"","traceId":"hit","spanId":"h2","parentId":"h1","event.action":"MQ_OUT","phase":"START"}"""))
+        trace.add(line("""{"@timestamp":"2026-10-07T10:00:00.002Z","message":"","traceId":"hit","spanId":"h2","parentId":"h1","event.action":"MQ_OUT","phase":"END"}"""))
+        for (now in listOf(at("10:00:01"), at("10:10:00"))) {
+            val shape = trace.analyse(now)
+            assertEquals(listOf("h1"), shape.roots.map { it.id })
+            assertEquals(listOf("h2"), shape.kids("h1"))
+            assertEquals(0, shape.unfinished)
+            assertEquals(0, shape.running)
+        }
+    }
+
+    @Test
     fun keepsTheStepsOfARequestThatIsStillRunningRunning() {
         val trace = Trace("unfinished")
         lines("unfinished").dropLast(1).forEach(trace::add)

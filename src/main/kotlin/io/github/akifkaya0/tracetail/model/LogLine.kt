@@ -80,7 +80,7 @@ class LogLine(
         private val OWN_FIELDS = setOf(
             "@timestamp", "log.level", "message", "ecs.version", "service.name", "event.dataset", "host.name",
             "process.pid", "process.thread.name", "log.logger",
-            "trace.id", "span.id", "parent.id", "traceId", "spanId", "event.action", "phase", "flow", "user.id",
+            "trace.id", "span.id", "parent.id", "traceId", "spanId", "parentId", "event.action", "phase", "flow", "user.id",
             STACK_TRACE,
         )
         private val PRETTY = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
@@ -109,10 +109,10 @@ class LogLine(
                 level = Level.of(str("log.level")),
                 app = str("service.name") ?: "?",
                 pid = str("process.pid")?.toLongOrNull(),
-                // Micrometer also puts the ids into the MDC under these names
+                // Micrometer puts the ids into the MDC as traceId and spanId; an app that keeps to those names writes parentId
                 trace = str("trace.id") ?: str("traceId"),
                 span = str("span.id") ?: str("spanId"),
-                parent = str("parent.id"),
+                parent = str("parent.id") ?: str("parentId"),
                 event = str("event.action"),
                 phase = when (str("phase")) {
                     "START" -> Phase.START

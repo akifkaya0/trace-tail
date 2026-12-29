@@ -43,7 +43,7 @@ nerede hata verdiğini tek bakışta görebilirsiniz.
 Bu deponun bir derlemesini kurmak için ise `buildPlugin` Gradle görevini çalıştırın (Gradle araç
 penceresi → **trace-tail → Tasks → intellij platform → buildPlugin**), ardından **Settings →
 Plugins** içinde dişli simgesine tıklayın, **Install Plugin from Disk…** seçeneğini seçin ve
-`build/distributions/trace-tail-1.5.4.zip` dosyasını gösterin.
+`build/distributions/trace-tail-1.6.0.zip` dosyasını gösterin.
 
 Agent'ın desteklediği log kurulumları için
 [Uygulamanın ihtiyaç duyduğu](#uygulamanın-ihtiyaç-duyduğu) bölümüne bakın.
@@ -91,7 +91,7 @@ Tree'nin yanındaki **Sequence** diyagramı seçili isteği, kimin kimi çağır
 olarak çizer. Her uygulama için, metotları `METHOD` adımları loglayan ya da bir `LIFECYCLE`
 adımının başlatıp durdurduğu her sınıf için (kendi uygulamasının yanında tutulur) ve satır yazmayan taraflar için bir yaşam çizgisi bulunur: kullanıcı
 (`HTTP_IN` ve `WS_IN`'i gönderen, `WS_OUT`'u alan), zamanlayıcı, bir kuyruk, `LDAP_OUT`'un LDAP
-sistemi, `MAIL_OUT`'un e-posta sistemi, `DB_OUT`'un veritabanı, `HZ_OUT`'un Hazelcast sunucusu ve bir `HTTP_OUT`'un çağırdığı
+sistemi, `MAIL_OUT`'un e-posta sistemi, `DB_OUT`'un veritabanı, `HZ_OUT`'un Hazelcast sunucusu (`HZ_IN`'in harita olaylarını da o gönderir) ve bir `HTTP_OUT`'un çağırdığı
 dış sistemler. `HZ_EMBEDDED` çağrısı uygulamanın içindeki Hazelcast'e gider; bu yüzden onun yaşam çizgisi
 uygulamanın kutusunun içinde çizilir. Her çağrı, dönüş ve not,
 satırların yazıldığı sırayla bir satırdır; bir satırın üzerine gelindiğinde ipucu (tooltip) olarak o
@@ -200,7 +200,7 @@ Agent, Logback'e `logback.statusListenerClass` sistem özelliği üzerinden bağ
 | `@timestamp`, `log.level`, `message`, `service.name` | Her satırda bulunur |
 | `process.pid` | Çalıştırmaları birbirinden ayırır; bkz. [Kaç satır tutulur](#kaç-satır-tutulur) |
 | `trace.id`, `span.id` | Satırları isteğe göre gruplar; `trace.id`'si olmayan bir satır yalnızca Flat ve Raw sekmelerinde görünür |
-| `parent.id` | Bir adımı, onu başlatan adımın altına yerleştirir |
+| `parent.id` ya da `parentId` | Bir adımı, onu başlatan adımın altına yerleştirir |
 | `event.action` | Olayın adı, örneğin `HTTP_IN`; bu alanı olmayan bir satır onun yerine mesajını gösterir |
 | `phase` | Bir adımın başladığını (`START`) veya bittiğini (`END`) belirtir |
 | `user.id` | İsteği yapan kullanıcı |

@@ -262,6 +262,61 @@ class SequenceTest {
         )
     }
 
+    @Test
+    fun drawsAMapEventAndTheOutcomeOfEachFailedStep() {
+        fun step(ms: Int, span: String, event: String, phase: String, parent: String?, fields: String) = line(
+            """{"@timestamp":"2026-10-07T10:00:00.0${ms}Z","service.name":"mw","traceId":"ev","spanId":"$span",""" +
+                (parent?.let { """"parentId":"$it",""" } ?: "") +
+                """"event.action":"$event","phase":"$phase",$fields}""",
+        )
+        val failed = ""","outcome":"ERROR","durationMs":"5","error.type":"java.lang.IllegalStateException""""
+        val lines = listOf(
+            step(10, "e1", "HZ_IN", "START", null, """"map":"SESSIONS","op":"EXPIRED""""),
+            step(20, "e2", "METHOD", "START", "e1", """"method":"SessionService.close""""),
+            step(30, "e3", "MQ_OUT", "START", "e2", """"queue":"events/closed""""),
+            step(35, "e3", "MQ_OUT", "END", "e2", """"queue":"events/closed"$failed"""),
+            step(40, "e2", "METHOD", "END", "e1", """"method":"SessionService.close"$failed"""),
+            step(50, "e1", "HZ_IN", "END", null, """"map":"SESSIONS","op":"EXPIRED"$failed"""),
+            step(60, "e4", "MQ_IN", "START", null, """"queue":"rates""""),
+            step(65, "e4", "MQ_IN", "END", null, """"queue":"rates"$failed"""),
+            step(70, "e5", "JOB", "START", null, """"job":"Cleaner.run""""),
+            step(75, "e5", "JOB", "END", null, """"job":"Cleaner.run"$failed"""),
+        )
+        assertEquals(
+            """
+            sequenceDiagram
+                participant P0 as hazelcast
+                box rgb(244,247,250) mw
+                participant P1 as mw
+                participant P2 as SessionService
+                end
+                participant P3 as Queue
+                participant P4 as Scheduler
+                P0-)P1: SESSIONS EXPIRED
+                activate P1
+                P1->>P2: close()
+                activate P2
+                P2->>P3: events/closed
+                activate P3
+                P3-->>P2: ERROR · 5 ms
+                deactivate P3
+                P2-->>P1: ✕ IllegalStateException · 5 ms
+                deactivate P2
+                P1-->>P0: ERROR · 5 ms
+                deactivate P1
+                P3-)P1: rates
+                activate P1
+                P1-->>P3: ERROR · 5 ms
+                deactivate P1
+                P4->>P1: Cleaner.run
+                activate P1
+                P1-->>P4: ERROR · 5 ms
+                deactivate P1
+            """.trimIndent(),
+            mermaid("ev", lines),
+        )
+    }
+
     /** The request's diagram as the Sequence tab draws it a second after the request started. */
     private fun mermaid(name: String, lines: List<LogLine> = lines(name)): String {
         val model = TraceModel()

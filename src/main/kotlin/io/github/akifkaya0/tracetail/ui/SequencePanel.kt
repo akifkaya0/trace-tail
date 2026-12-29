@@ -193,7 +193,7 @@ internal class SequencePanel(private val model: TraceModel) : JPanel() {
                 is Sequence.Return -> seq.returnLabel(r).let { (t, o) -> t to (o?.let { Palette.outcome(it).fgColor } ?: muted) }
                 is Sequence.Note -> return null
             }
-            val kind = if (!call) Kind.RETURN else if (r.step.event == "MQ_IN") Kind.ASYNC else Kind.CALL
+            val kind = if (r !is Sequence.Call) Kind.RETURN else if (r.async) Kind.ASYNC else Kind.CALL
             val y = y(i)
             val textMid = (fm.ascent - fm.descent) / 2
             return if (a == b) {
